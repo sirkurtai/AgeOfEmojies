@@ -2,15 +2,24 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" id="vp" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Age of Emojies">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>Mini Age: 1v1 Prototip</title>
 <style>
-html,body{margin:0;height:100%;background:#111;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;color:#eee;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#111;overflow:hidden;overscroll-behavior:none;font-family:system-ui,-apple-system,sans-serif;color:#eee;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+*{touch-action:manipulation}
+#c{touch-action:none}
 #c{position:fixed;left:0;top:0;display:block}
-#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:center;padding:8px;background:rgba(0,0,0,.6);font-size:15px;font-weight:600;pointer-events:none}
-#msg{position:fixed;top:44px;left:0;right:0;text-align:center;font-size:16px;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none;padding:0 120px 0 10px}
-#mini{position:fixed;top:42px;right:6px;width:110px;height:110px;border:2px solid #555;border-radius:6px;background:#000}
-#panel{position:fixed;bottom:0;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px;background:rgba(0,0,0,.75);min-height:20px}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:center;padding:8px;padding-top:calc(8px + env(safe-area-inset-top));background:rgba(0,0,0,.6);font-size:15px;font-weight:600;pointer-events:none}
+#msg{position:fixed;top:calc(44px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:16px;font-weight:700;text-shadow:0 0 6px #000;pointer-events:none;padding:0 120px 0 10px}
+#mini{position:fixed;top:calc(42px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));width:110px;height:110px;border:2px solid #555;border-radius:6px;background:#000}
+#panel{position:fixed;bottom:0;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:rgba(0,0,0,.75);min-height:20px}
 #panel .info{width:100%;text-align:center;font-size:14px;color:#9fd8ff}
 button{background:#2b4a7a;color:#fff;border:1px solid #5b7fb8;border-radius:10px;padding:10px 11px;font-size:14px;font-weight:600}
 button:disabled{opacity:.35}
@@ -25,6 +34,8 @@ button:disabled{opacity:.35}
 #mpBox .big{font-size:18px;padding:12px 30px;background:#2e7d32;border-color:#66bb6a}
 #codeIn{font-size:22px;width:120px;text-align:center;padding:8px;border-radius:10px;border:1px solid #5b7fb8;background:#10203a;color:#fff;letter-spacing:4px}
 #mpStatus{white-space:pre-line;text-align:center;font-size:17px;font-weight:700;color:#ffd34d;min-height:24px;max-width:420px}
+#kill{position:fixed;left:50%;transform:translateX(-50%);display:none;font-size:15px;padding:10px 18px;background:#5a1d1d;border-color:#c0504d;border-radius:22px;z-index:5}
+#fs{position:fixed;left:calc(6px + env(safe-area-inset-left));top:calc(42px + env(safe-area-inset-top));padding:6px 9px;font-size:16px;z-index:5;background:rgba(0,0,0,.55);border-color:#555}
 #menu .hint{font-size:13px;color:#a8bfa3;max-width:420px;text-align:center;line-height:1.4}
 </style>
 </head>
@@ -34,6 +45,8 @@ button:disabled{opacity:.35}
 <div id="hud"></div>
 <div id="msg"></div>
 <div id="panel"></div>
+<button id="kill">💀 Öldür</button>
+<button id="fs" style="display:none">⛶</button>
 <div id="menu">
   <h1>⚔️ Mini Age</h1>
   <div class="lbl">Oyun türü</div>
@@ -49,6 +62,8 @@ button:disabled{opacity:.35}
     <div class="grp"><input id="codeIn" inputmode="numeric" maxlength="4" placeholder="Oda kodu"><button id="joinBtn">Katıl</button></div>
     <div id="mpStatus"></div>
   </div>
+  <button id="fsMenu">⛶ Tam ekran</button>
+  <div id="fsHint" class="hint" style="display:none"></div>
   <div class="hint">⛰️ Dağlar geçilemez. Tepeler yavaşlatır ama üstündeki okçu ve kuleler daha uzağa atar. Kaynaklar kalenin çevresindedir.</div>
 </div>
 <script>
@@ -118,7 +133,9 @@ let VW=0, VH=0;
 let Z=1;                                       // yakınlaştırma (iki parmakla)
 function resize(){
   const d=window.devicePixelRatio||1, vv=window.visualViewport;
-  VW=Math.round(vv?vv.width:innerWidth); VH=Math.round(vv?vv.height:innerHeight);
+  const sc=vv?vv.scale:1;
+  VW=Math.round(vv?vv.width*sc:innerWidth); VH=Math.round(vv?vv.height*sc:innerHeight);
+  if(sc>1.01) unzoom();
   cv.style.width=VW+'px'; cv.style.height=VH+'px';
   cv.width=Math.round(VW*d); cv.height=Math.round(VH*d); g.setTransform(d,0,0,d,0,0);
   try{if(started) clampCam();}catch(e){}       // ilk çağrıda henüz tanımlı değil
@@ -1088,15 +1105,6 @@ function drawWorld(){
     else if(!vis[i]){g.fillStyle='rgba(0,0,0,.45)'; g.fillRect(x*TILE-cam.x,y*TILE-cam.y,TILE+1,TILE+1);}
   }
   drawRally();
-  // Tek seçili birimin üstünde öldürme simgesi
-  skullAt=null;
-  const one=sel.length===1&&sel[0].team===ME&&isUnit(sel[0])&&!sel[0].dead?sel[0]:null;
-  if(one&&!placing){
-    const x=SX(one.x), y=SY(one.y)-radiusOf(one.kind)-24;
-    g.fillStyle='rgba(0,0,0,.6)'; g.beginPath(); g.arc(x,y,15,0,Math.PI*2); g.fill();
-    drawEmo('💀',x,y,20);
-    skullAt={x:x*Z,y:y*Z,id:one.id};
-  }
   for(const e of E) if(e.kind==='eagle'&&(e.team===ME||vis[idxOf(e.x,e.y)])){
     const sx=SX(e.x), sy=SY(e.y);
     g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(sx+10,sy+26,14,5,0,0,Math.PI*2); g.fill();
@@ -1185,12 +1193,11 @@ function entityAt(wx,wy){
 }
 function mark(x,y,col){FX.push({type:'mark',x,y,col,t:0,T:0.9});}
 const idsOf=a=>a.map(u=>u.id);
-let ghost=null, skullAt=null;                 // yerleştirme önizlemesi, öldürme düğmesinin ekran konumu
+let ghost=null;                                // yerleştirme önizlemesi
 const anchor=(kind,wx,wy)=>{const s=DEF[kind].size; return {tx:Math.round(wx-s/2),ty:Math.round(wy-s/2)};};
 const placeOK=(kind,tx,ty)=>canPlace(kind,tx,ty)||(kind==='gate'&&!!wallAt(ME,tx,ty));
 function click(sx,sy){
   const wx=(sx/Z+cam.x)/TILE, wy=(sy/Z+cam.y)/TILE;
-  if(skullAt&&Math.hypot(sx-skullAt.x,sy-skullAt.y)<28){act({t:'kill',ids:[skullAt.id]}); sel=[]; skullAt=null; say('💀 Birim öldü'); buildPanel(true); return;}
   BL=BLS[ME];
   if(settingRally){
     if(blockedAt(wx,wy)){say('Toplanma noktası engel üstünde olamaz'); return;}
@@ -1418,10 +1425,17 @@ function buildPanel(force){
   btn('👷 Tüm işçiler',()=>{sel=E.filter(e=>e.team===ME&&e.kind==='villager'&&!e.dead); menuTab=null; buildPanel(true);});
   btn('⚔️ Tüm ordu',()=>{sel=E.filter(e=>e.team===ME&&isMil(e)&&!e.dead); buildPanel(true);});
   const myUnits=sel.filter(s=>s.team===ME&&isUnit(s)&&!s.dead);
-  if(myUnits.length&&!menuTab) btn(`💀 Öldür${myUnits.length>1?' ('+myUnits.length+')':''}`,()=>{act({t:'kill',ids:idsOf(myUnits)}); sel=[]; buildPanel(true);});
   if(sel.length) btn('Seçimi kaldır',()=>{sel=[]; menuTab=null; buildPanel(true);});
 }
 
+// 💀 düğmesi: birim seçiliyken ekranın alt ortasında, panelin hemen üstünde
+const killBtn=document.getElementById('kill');
+killBtn.onclick=()=>{const us=sel.filter(s=>s.team===ME&&isUnit(s)&&!s.dead); if(!us.length) return; act({t:'kill',ids:idsOf(us)}); say(us.length>1?`💀 ${us.length} birim öldü`:'💀 Birim öldü'); sel=[]; buildPanel(true);};
+function killUpdate(){
+  const n=started&&!over&&!placing&&!settingRally?sel.filter(s=>s.team===ME&&isUnit(s)&&!s.dead).length:0;
+  killBtn.style.display=n?'block':'none';
+  if(n){const t=`💀 Öldür${n>1?' ('+n+')':''}`; if(killBtn.textContent!==t) killBtn.textContent=t; killBtn.style.bottom=(panel.offsetHeight+12)+'px';}
+}
 function hudUpdate(){
   const r=res[ME];
   const t=(MODE!=='single'?(MODE==='host'?'🔵 ':'🔵 '):'')+`🍞 ${Math.floor(r.f)}  🪵 ${Math.floor(r.w)}  🪨 ${Math.floor(r.s)}  👥 ${popUsed(ME)}/${popCap(ME)}`;
@@ -1621,7 +1635,7 @@ async function joinRoom(code){
   });
   peer.on('error',e=>mpStatus(netErr(e)));
 }
-function hideMenu(){document.getElementById('menu').style.display='none';}
+function hideMenu(){document.getElementById('menu').style.display='none'; if(!standalone) document.getElementById('fs').style.display='';}
 function startHostGame(){
   CFG.size=document.querySelector('#gSize .on').dataset.v;
   hideMenu(); init(); started=true; sentRes=new Map();
@@ -1653,10 +1667,45 @@ function frame(t){
   if(placing==='tc'&&!tcPend[ME]){placing=null; tcSpot=null; buildPanel(true);}
   fogUpdate(); checkAlerts();
   if(!over&&performance.now()>msgT) msgEl.textContent='';
-  draw(); buildPanel(false); hudUpdate();
+  draw(); buildPanel(false); hudUpdate(); killUpdate();
   if(t-miniT>(COMBATS[ME].length?120:400)){drawMini(); miniT=t;}
   requestAnimationFrame(frame);
 }
+
+// --- Sayfa yakınlaştırmasını engelle (iOS Safari çift dokunma / iki parmak) --------------
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{
+  const now=Date.now();
+  // Düğmelerde hızlı art arda basma serbest; başka yerde ikinci hızlı dokunuşun yakınlaştırmasını engelle
+  if(now-lastTouchEnd<350&&!(e.target.closest&&e.target.closest('button,input'))) e.preventDefault();
+  lastTouchEnd=now;
+},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||e.scale&&e.scale!==1) e.preventDefault();},{passive:false});
+// Sayfa yine de büyüdüyse ölçeği sıfırla
+function unzoom(){
+  const vp=document.getElementById('vp'), c='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
+  vp.setAttribute('content',c+',minimum-scale=1'); setTimeout(()=>vp.setAttribute('content',c),50);
+}
+// Tam ekran: iPad/Android tarayıcıda gerçek tam ekran; iPhone'da Ana Ekrana Ekle ile
+const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
+const canFS=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+function goFullscreen(){
+  const el=document.documentElement;
+  if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document); return;}
+  if(canFS){try{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el); if(r&&r.catch) r.catch(fsHelp);}catch(e){fsHelp();} setTimeout(resize,400);}
+  else fsHelp();
+}
+function fsHelp(){
+  const h=document.getElementById('fsHint'); h.style.display='';
+  h.textContent='iPhone\'da tam ekran için: Safari\'de Paylaş (⬆️) → "Ana Ekrana Ekle". Oyunu ana ekrandaki simgeden açınca adres çubuğu olmadan tam ekran açılır.';
+  if(started) say('Tam ekran için Safari\'de Paylaş → "Ana Ekrana Ekle"',6000);
+}
+document.getElementById('fsMenu').onclick=goFullscreen;
+document.getElementById('fs').onclick=goFullscreen;
+if(standalone) document.getElementById('fsMenu').style.display='none';
+['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>setTimeout(resize,200)));
 
 // --- Menü --------------------------------------------------------------------------------
 for(const id of ['gMode','gDiff','gSize']){
