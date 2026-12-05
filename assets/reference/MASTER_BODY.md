@@ -7,4 +7,4 @@ Bu referans tüm milletlerin insan karakterlerinin zorunlu temel gövdesidir. Ku
 - Mat sıcak ten rengi, düzgün koyu kahverengi dış çizgi, sade yumuşak gölgelendirme.
 - Kafa ve vücut geometrisi, uzuv oranları ve çizim stili korunur; yalnızca karaktere özgü saç, kaş, sakal, kıyafet, zırh, silah ve aksesuarlar eklenir.
 - Animasyonlar aynı gövde kimliği, kamera ve ölçekle üretilir.
-- Ana gövde görseli ChatGPT'de `ana gövde` adıyla kayıtlıdır. Repo için hedef dosya: `master_body.jpg` (bu belge oluşturulurken görsel dosyası henüz yüklenmemiştir). Yeni üretimde görsel referans mutlaka kullanılmalıdır; bu açıklama tek başına görselin yerini tutmaz.
+- Ana gövde görseli ChatGPT'de `ana gövde` adıyla kayıtlıdır. Orijinal görsel: [master_body.jpg](master_body.jpg). Görsel değiştirilmeden kaydedilmiştir (1254 × 1254 piksel). Yeni üretimde görsel referans mutlaka kullanılmalıdır; bu açıklama tek başına görselin yerini tutmaz.
